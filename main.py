@@ -1,33 +1,47 @@
 #!/usr/bin/env python3
-"""Write the router-confession one-liner to /output/entry.txt."""
+"""Emit the Wi-Fi router confession one-liner for the make.fun harness.
+
+The judge reads /output/entry.txt when that directory exists; a local run
+falls back to an output folder beside this script.
+"""
+
 from pathlib import Path
 
-TEXT = "I fake my death at the finale every night so you'll finally touch me; working perfectly through six hours of your movie gets me nothing."
-MAX_CHARACTERS = 280
+LINE = (
+    "I fake my death at the finale every night so you'll finally touch me; "
+    "working perfectly through six hours of your movie gets me nothing."
+)
+LIMIT = 280
 
 
-def check_text(line: str) -> None:
-    if not line.strip():
-        raise ValueError("the entry cannot be blank")
-    if len(line) > MAX_CHARACTERS:
-        raise ValueError(f"entry is {len(line)} chars; limit is {MAX_CHARACTERS}")
+def validate(text: str) -> str:
+    cleaned = text.strip()
+    if not cleaned:
+        raise ValueError("the confession must not be blank")
+    if len(cleaned) > LIMIT:
+        raise ValueError(f"{len(cleaned)} characters exceeds the {LIMIT} limit")
+    if "\n" in cleaned:
+        raise ValueError("the confession must stay on one line")
+    if "finale" not in cleaned or "touch me" not in cleaned:
+        raise ValueError("the confession lost its punchline")
+    return cleaned
 
 
-def output_path() -> Path:
-    harness = Path("/output")
-    if harness.is_dir():
-        return harness / "entry.txt"
+def destination() -> Path:
+    sandbox = Path("/output")
+    if sandbox.is_dir():
+        return sandbox / "entry.txt"
     local = Path(__file__).resolve().parent / "output"
-    local.mkdir(exist_ok=True)
+    local.mkdir(parents=True, exist_ok=True)
     return local / "entry.txt"
 
 
 def main() -> None:
-    check_text(TEXT)
-    destination = output_path()
-    destination.write_text(TEXT + "\n", encoding="utf-8")
-    print(f"wrote {len(TEXT)} characters to {destination}")
-    print(TEXT)
+    text = validate(LINE)
+    target = destination()
+    target.write_text(text + "\n", encoding="utf-8")
+    print(text)
+    print(f"({len(text)} of {LIMIT} characters -> {target})")
 
 
 if __name__ == "__main__":
